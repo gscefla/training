@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Scheda allenamento</title>
+<title>Personal Trainer</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-title" content="Allenamento">
+<meta name="apple-mobile-web-app-title" content="Personal Trainer">
 <style>
 /* VOICE: sportivo, notturno, preciso: un'app fitness da polso e da telefono.
    IDEA: gli anelli attività e i riquadri statistici di un tracker sportivo su fondo nero.
@@ -291,6 +291,7 @@ requestAnimationFrame(animLoop);
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const APP={nome:'Personal Trainer',versione:'1.5',data:'8 dicembre 2026'};
 const LS='scheda-allenamento-v1',PK=LS+'-prog';
 let PR={},cur=null;
 const progs=()=>Object.values(PR).sort((a,b)=>a.order-b.order);
@@ -466,7 +467,7 @@ function bSheet(){let last=null;try{last=localStorage.getItem(LS+'-bk')}catch(e)
   <div class="acts" style="flex-direction:column;align-items:stretch"><button class="pri" id="wexp">Esporta backup</button>
   <label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;font-weight:600">Importa backup<input type="file" id="wimp" accept=".json,application/json" style="display:none"></label>
   <button class="ghost" id="bx">Chiudi</button></div><p class="meta" id="bmsg" style="margin:10px 2px 0"></p>`);
-  $('wexp').onclick=async()=>{const name='scheda-allenamento-'+new Date().toLocaleDateString('it-IT').replace(/\//g,'-')+'.json';
+  $('wexp').onclick=async()=>{const name='personal-trainer-backup-'+new Date().toLocaleDateString('it-IT').replace(/\//g,'-')+'.json';
     const blob=new Blob([JSON.stringify({app:'scheda-allenamento',v:2,programmi:PR,schede:W},null,1)],{type:'application/json'});
     try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup schede'});bkDone();$('bmsg').textContent='Backup condiviso.';return}}catch(e){if(e&&e.name==='AbortError')return}
     const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);bkDone();$('bmsg').textContent='Backup scaricato: '+name};
@@ -482,6 +483,7 @@ function pSheet(){const p=PR[cur],ps=progs();
   <h2 style="font-size:20px;margin:22px 0 10px">Scheda attuale</h2>
   <div class="f"><label for="prn">Nome</label><input id="prn" value="${esc(p.name)}" autocomplete="off" enterkeyhint="done"></div>
   <div class="acts" style="display:grid;grid-template-columns:1fr 1fr"><button class="ghost" id="pdup">Duplica scheda</button><button class="del" id="pdel" ${ps.length<2?'disabled':''}>Elimina scheda</button><button class="ghost" id="pbk" style="grid-column:1/-1">Backup di tutte le schede</button><button class="ghost" id="px" style="grid-column:1/-1">Chiudi</button></div>
+  <p class="meta" style="margin:18px 2px 0;font-size:12px;text-align:center">${APP.nome} · versione ${APP.versione} · ${APP.data}</p>
   ${ps.length<2?'<p class="meta" style="margin:10px 2px 0">Serve almeno una scheda: per eliminarla creane prima un\'altra.</p>':''}`);
   $('plst').onclick=ev=>{const b=ev.target.closest('[data-pr]');if(!b)return;cur=b.dataset.pr;sel=null;savePR();closeSheet();render()};
   $('prn').onchange=()=>{p.name=$('prn').value.trim()||p.name;savePR();render()};
