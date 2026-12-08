@@ -46,7 +46,7 @@ header{padding:calc(env(safe-area-inset-top) + 18px) 0 0;position:sticky;top:0;z
 .chip{flex:none;padding:0 16px;min-height:36px;border-radius:18px;background:var(--card);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--go);color:#000}
 
-main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+#main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .head{display:flex;gap:8px;align-items:center;margin:10px 0 12px}
 .wname{flex:1;font:800 26px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;border:0;background:none;padding:4px 0;border-bottom:2px solid transparent}
 .wname:focus{outline:none;border-bottom-color:var(--go)}
@@ -291,7 +291,7 @@ requestAnimationFrame(animLoop);
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-const APP={nome:'Personal Trainer',versione:'1.6',data:'8 dicembre 2026'};
+const APP={nome:'Personal Trainer',versione:'1.7',data:'8 dicembre 2026'};
 const LS='scheda-allenamento-v1',PK=LS+'-prog';
 let PR={},cur=null;
 const progs=()=>Object.values(PR).sort((a,b)=>a.order-b.order);
@@ -315,6 +315,7 @@ const SAMPLE=[
  {name:'Giorno 3 · Busto',ex:[['Piegamenti','reps',4,10,0,60],['Dip su sedia','reps',3,10,0,45],['Superman','time',3,0,30,30],['Plank laterale','time',2,0,30,20]]}];
 function fromSample(){return SAMPLE.map((s,i)=>({id:uid(),order:i,name:s.name,ex:s.ex.map(([name,type,sets,reps,secs,rest])=>({id:uid(),name,type,sets,reps,secs,rest,note:''}))}))}
 
+const NOTE='<p class="note">Per usarla come app: in Safari tocca Condividi → Aggiungi alla schermata Home. Fai ogni tanto un backup dal link Backup in alto.</p>';
 const sorted=()=>daysOf(cur).sort((a,b)=>a.order-b.order);
 const isC=it=>it&&it.kind==='circuit';
 const one=e=>e.type==='time'?`${e.secs}s`:`${e.reps} rip.`;
@@ -350,7 +351,7 @@ function render(){
   $('chips').innerHTML=list.map(w=>`<button class="chip" role="tab" data-w="${esc(w.id)}" aria-pressed="${w.id===sel}">${esc(w.name||'Senza nome')}</button>`).join('');
   const w=W[sel],m=$('main');$('go').disabled=!w||!buildSteps(w).length;
   if(!ready){m.innerHTML='<p class="meta" style="margin-top:20px">Carico le tue schede…</p>';return}
-  if(!w){m.innerHTML=`<div class="empty" style="margin-top:20px"><h2>Nessun giorno</h2><p>Aggiungi il primo giorno a questa scheda o parti da un esempio a corpo libero.</p><button class="ghost" id="newW">Nuovo giorno</button><button class="ghost" id="sample">Carica esempio</button></div>`;return}
+  if(!w){m.innerHTML=`<div class="empty" style="margin-top:20px"><h2>Nessun giorno</h2><p>Aggiungi il primo giorno a questa scheda o parti da un esempio a corpo libero.</p><button class="ghost" id="newW">Nuovo giorno</button><button class="ghost" id="sample">Carica esempio</button></div>${NOTE}`;return}
   const nEx=w.ex.reduce((t,it)=>t+(isC(it)?it.ex.length:1),0);
   m.innerHTML=`<div class="head"><input class="wname" id="wname" value="${esc(w.name)}" aria-label="Nome giorno" enterkeyhint="done"><button class="ghost" id="wmore" aria-label="Opzioni giorno">•••</button></div>
   <div class="stats"><div class="stat"><small>Durata</small><b>${Math.max(1,Math.round(est(w)/60))}<span>min</span></b></div><div class="stat"><small>Esercizi</small><b>${nEx}</b></div><div class="stat"><small>Circuiti</small><b>${circs(w).length}</b></div></div>
@@ -359,7 +360,7 @@ function render(){
     <div class="list">${it.ex.map((e,j)=>row(e,(i+1)+String.fromCharCode(65+j),true)).join('')||'<p class="meta" style="margin:4px 6px">Circuito vuoto.</p>'}</div>
     <button class="addIn" data-addc="${esc(it.id)}">+ Aggiungi al circuito</button></section>`:row(it,i+1,false)).join('')||'<div class="empty">Nessun esercizio. Aggiungine uno qui sotto.</div>'}</div>
   <button class="addEx" id="addEx">+ Aggiungi esercizi o circuito</button>
-  <p class="note">Tocca un esercizio o un circuito per modificarlo. Per usarla come app: in Safari tocca Condividi → Aggiungi alla schermata Home. Fai ogni tanto un backup dal link Backup in alto.</p>`;
+  <p class="note">Tocca un esercizio o un circuito per modificarlo.</p>${NOTE}`;
 }
 
 /* ---- sheet ---- */
