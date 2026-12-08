@@ -291,7 +291,7 @@ requestAnimationFrame(animLoop);
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-const APP={nome:'Personal Trainer',versione:'1.5',data:'8 dicembre 2026'};
+const APP={nome:'Personal Trainer',versione:'1.6',data:'8 dicembre 2026'};
 const LS='scheda-allenamento-v1',PK=LS+'-prog';
 let PR={},cur=null;
 const progs=()=>Object.values(PR).sort((a,b)=>a.order-b.order);
