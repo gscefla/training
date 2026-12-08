@@ -34,6 +34,11 @@ header{padding:calc(env(safe-area-inset-top) + 18px) 0 0;position:sticky;top:0;z
 .top{display:flex;align-items:flex-end;gap:12px}
 .top h1{font-size:34px;flex:1}
 #status{font-size:13px;color:var(--mut);margin:2px 0 0}
+.ptitle{display:flex;align-items:center;gap:6px;background:none;padding:0;min-height:0;text-align:left;max-width:100%}
+.ptitle h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptitle svg{width:24px;height:24px;color:var(--go);flex:none;margin-top:4px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card2);padding:12px 14px;border-radius:16px;box-shadow:inset 0 0 0 2px transparent}
+.prow[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--go)}.prow span{flex:1}.prow b{display:block;font-size:17px}.prow small{color:var(--mut);font-size:14px}
+.prow i{font-style:normal;color:var(--go);font-weight:800;font-size:18px;visibility:hidden}.prow[aria-pressed=true] i{visibility:visible}
 .ibtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--go)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -154,8 +159,8 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <linearGradient id="gRingR" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" stop-color="#5ff4ff"/><stop offset="1" stop-color="#1f8bff"/></linearGradient>
 </defs></svg>
 <header><div class="wrap">
-  <div class="top"><div style="flex:1"><h1>Allenamento</h1><div id="status">Caricamento…</div></div>
-    <button class="ibtn" id="addW" aria-label="Nuova scheda"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+  <div class="top"><div style="flex:1"><button class="ptitle" id="prog" aria-label="Cambia scheda"><h1 id="progName">Allenamento</h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="status">Caricamento…</div></div>
+    <button class="ibtn" id="addW" aria-label="Nuovo giorno"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="chips" id="chips" role="tablist"></div>
 </div></header>
 
@@ -285,7 +290,11 @@ requestAnimationFrame(animLoop);
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-const LS='scheda-allenamento-v1';
+const LS='scheda-allenamento-v1',PK=LS+'-prog';
+let PR={},cur=null;
+const progs=()=>Object.values(PR).sort((a,b)=>a.order-b.order);
+function savePR(){try{localStorage.setItem(PK,JSON.stringify({PR,cur}))}catch(e){}}
+const daysOf=id=>Object.values(W).filter(w=>w.prog===id);
 let W={},sel=null,ready=false,col=null,timers={},lastDel=null;
 
 /* ---- libreria esercizi a corpo libero: nome|r(ipetizioni)/t(empo)|valore ---- */
@@ -304,7 +313,7 @@ const SAMPLE=[
  {name:'Giorno 3 · Busto',ex:[['Piegamenti','reps',4,10,0,60],['Dip su sedia','reps',3,10,0,45],['Superman','time',3,0,30,30],['Plank laterale','time',2,0,30,20]]}];
 function fromSample(){return SAMPLE.map((s,i)=>({id:uid(),order:i,name:s.name,ex:s.ex.map(([name,type,sets,reps,secs,rest])=>({id:uid(),name,type,sets,reps,secs,rest,note:''}))}))}
 
-const sorted=()=>Object.values(W).sort((a,b)=>a.order-b.order);
+const sorted=()=>daysOf(cur).sort((a,b)=>a.order-b.order);
 const isC=it=>it&&it.kind==='circuit';
 const one=e=>e.type==='time'?`${e.secs}s`:`${e.reps} rip.`;
 const dose=e=>e.type==='time'?`${e.sets} × ${e.secs}s`:`${e.sets} × ${e.reps}`;
@@ -334,13 +343,14 @@ function setStatus(t){$('status').textContent=t}
 /* ---- render ---- */
 const row=(e,n,inC)=>`<button class="ex" data-id="${esc(e.id)}">${animKey(e)?`<span class="th">${fig(animKey(e))}<i>${esc(n)}</i></span>`:`<span class="num">${esc(n)}</span>`}<span><b>${esc(e.name||'Esercizio')}</b><small>${inC?(e.rest?'Pausa '+e.rest+'s':'Senza pausa'):'Recupero '+e.rest+'s'}${e.note?' · '+esc(e.note):''}</small></span><span class="dose">${esc(inC?one(e):dose(e))}</span></button>`;
 function render(){
-  const list=sorted();if(!W[sel])sel=list[0]?.id||null;
+  $('progName').textContent=PR[cur]?.name||'Allenamento';
+  const list=sorted();if(!W[sel]||W[sel].prog!==cur)sel=list[0]?.id||null;
   $('chips').innerHTML=list.map(w=>`<button class="chip" role="tab" data-w="${esc(w.id)}" aria-pressed="${w.id===sel}">${esc(w.name||'Senza nome')}</button>`).join('');
   const w=W[sel],m=$('main');$('go').disabled=!w||!buildSteps(w).length;
   if(!ready){m.innerHTML='<p class="meta" style="margin-top:20px">Carico le tue schede…</p>';return}
-  if(!w){m.innerHTML=`<div class="empty" style="margin-top:20px"><h2>Nessuna scheda</h2><p>Crea la tua scheda o parti da un esempio a corpo libero.</p><button class="ghost" id="newW">Nuova scheda</button><button class="ghost" id="sample">Carica esempio</button></div>`;return}
+  if(!w){m.innerHTML=`<div class="empty" style="margin-top:20px"><h2>Nessun giorno</h2><p>Aggiungi il primo giorno a questa scheda o parti da un esempio a corpo libero.</p><button class="ghost" id="newW">Nuovo giorno</button><button class="ghost" id="sample">Carica esempio</button></div>`;return}
   const nEx=w.ex.reduce((t,it)=>t+(isC(it)?it.ex.length:1),0);
-  m.innerHTML=`<div class="head"><input class="wname" id="wname" value="${esc(w.name)}" aria-label="Nome scheda" enterkeyhint="done"><button class="ghost" id="wmore" aria-label="Opzioni scheda">•••</button></div>
+  m.innerHTML=`<div class="head"><input class="wname" id="wname" value="${esc(w.name)}" aria-label="Nome giorno" enterkeyhint="done"><button class="ghost" id="wmore" aria-label="Opzioni giorno">•••</button></div>
   <div class="stats"><div class="stat"><small>Durata</small><b>${Math.max(1,Math.round(est(w)/60))}<span>min</span></b></div><div class="stat"><small>Esercizi</small><b>${nEx}</b></div><div class="stat"><small>Circuiti</small><b>${circs(w).length}</b></div></div>
   <h2 class="sec">Esercizi</h2>
   <div class="list">${w.ex.map((it,i)=>isC(it)?`<section class="circ"><button class="chead" data-c="${esc(it.id)}"><span class="ctag">Circuito</span><b>${esc(it.name)}</b><small>${it.rounds} giri · rec. ${it.rest}s</small></button>
@@ -430,30 +440,52 @@ function presetSheet(cid){const w=W[sel],c=box(w,cid);let cat='Tutte',added=0;
 
 function wSheet(){const w=W[sel],list=sorted(),k=list.indexOf(w);
   openSheet(`<h2>${esc(w.name)}</h2><div class="acts" style="flex-direction:column;align-items:stretch">
-  <button class="ghost" id="wdup">Duplica scheda</button><button class="ghost" id="wl" ${k<=0?'disabled':''}>Sposta a sinistra</button><button class="ghost" id="wr" ${k>=list.length-1?'disabled':''}>Sposta a destra</button>
-  <button class="ghost" id="wexp">Esporta backup di tutte le schede</button><label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer">Importa backup<input type="file" id="wimp" accept=".json,application/json" style="display:none"></label>
-  <button class="del" id="wdel">Elimina scheda</button><button class="ghost" id="wx">Chiudi</button></div><p class="meta" id="bmsg" style="margin:10px 2px 0"></p>`);
+  ${progs().length>1?`<div class="f"><label for="wmv">Sposta questo giorno nella scheda</label><select id="wmv"><option value="">Scegli…</option>${progs().filter(p=>p.id!==cur).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>`:''}<button class="ghost" id="wdup">Duplica giorno</button><button class="ghost" id="wl" ${k<=0?'disabled':''}>Sposta a sinistra</button><button class="ghost" id="wr" ${k>=list.length-1?'disabled':''}>Sposta a destra</button>
+  <button class="ghost" id="wexp">Esporta backup (tutte le schede)</button><label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer">Importa backup<input type="file" id="wimp" accept=".json,application/json" style="display:none"></label>
+  <button class="del" id="wdel">Elimina giorno</button><button class="ghost" id="wx">Chiudi</button></div><p class="meta" id="bmsg" style="margin:10px 2px 0"></p>`);
   $('wexp').onclick=async()=>{const name='scheda-allenamento-'+new Date().toLocaleDateString('it-IT').replace(/\//g,'-')+'.json';
-    const blob=new Blob([JSON.stringify({app:'scheda-allenamento',v:1,schede:W},null,1)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({app:'scheda-allenamento',v:2,programmi:PR,schede:W},null,1)],{type:'application/json'});
     try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup schede'});$('bmsg').textContent='Backup condiviso.';return}}catch(e){if(e&&e.name==='AbortError')return}
     const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('bmsg').textContent='Backup scaricato: '+name};
   $('wimp').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result),s=d&&d.schede;
-      if(!s||typeof s!=='object')throw 0;let n=0;Object.values(s).forEach(x=>{if(x&&x.id&&Array.isArray(x.ex)){W[x.id]=x;n++}});saveLocal();closeSheet();render();toast(n+' schede importate')}
+      if(!s||typeof s!=='object')throw 0;const pp=d.programmi&&typeof d.programmi==='object'?d.programmi:{};Object.values(pp).forEach(p=>{if(p&&p.id&&typeof p.name==='string')PR[p.id]={id:p.id,name:p.name,order:+p.order||0}});
+      let n=0;Object.values(s).forEach(x=>{if(x&&x.id&&Array.isArray(x.ex)){if(!PR[x.prog])x.prog=cur;W[x.id]=x;n++}});savePR();saveLocal();lastDel=null;closeSheet();render();toast(n+' giorni importati')}
     catch(e){$('bmsg').textContent='File non valido: scegli un backup esportato da questa app.'}};r.readAsText(f)};
   $('wx').onclick=closeSheet;
   $('wdup').onclick=()=>{const c=JSON.parse(JSON.stringify(w));c.id=uid();c.name=w.name+' (copia)';c.order=Math.max(...list.map(x=>x.order))+1;c.ex.forEach(x=>{x.id=uid();if(isC(x))x.ex.forEach(y=>y.id=uid())});W[c.id]=c;sel=c.id;persist(c.id);closeSheet();render()};
   const sw=d=>{const o=list[k+d];[w.order,o.order]=[o.order,w.order];persist(w.id);persist(o.id);closeSheet();render()};
   $('wl').onclick=()=>sw(-1);$('wr').onclick=()=>sw(1);
-  $('wdel').onclick=()=>{lastDel={whole:w};delete W[w.id];persist(w.id);sel=null;closeSheet();render();toast('Scheda eliminata')};
+  $('wdel').onclick=()=>{lastDel={whole:w};delete W[w.id];persist(w.id);sel=null;closeSheet();render();toast('Giorno eliminato')};
+  if($('wmv'))$('wmv').onchange=ev=>{const t=ev.target.value;if(!PR[t])return;w.prog=t;w.order=Math.max(-1,...daysOf(t).filter(x=>x!==w).map(x=>x.order))+1;persist(w.id);sel=null;lastDel=null;closeSheet();render();toast('Spostato in '+PR[t].name)};
 }
-let tt;function toast(t){$('toastT').textContent=t;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');lastDel=null},6000)}
+let tt;function toast(t){$('toastT').textContent=t;$('undo').style.display=lastDel?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');lastDel=null},3000)}
 $('undo').onclick=()=>{const d=lastDel;if(!d)return;
-  if(d.whole){W[d.whole.id]=d.whole;sel=d.whole.id;persist(d.whole.id)}
+  if(d.prog){PR[d.prog.id]=d.prog;d.days.forEach(x=>W[x.id]=x);cur=d.prog.id;savePR();saveLocal()}
+  else if(d.whole){W[d.whole.id]=d.whole;sel=d.whole.id;persist(d.whole.id)}
   else if(W[d.w]){const w=W[d.w];const arr=box(w,d.cid)?.ex||w.ex;arr.splice(Math.min(d.i,arr.length),0,d.x);persist(d.w)}
   lastDel=null;$('toast').classList.remove('on');render()};
 $('veil').onclick=ev=>{if(ev.target.id==='veil')closeSheet()};
 
-function newW(){const list=sorted();const w={id:uid(),order:list.length?Math.max(...list.map(x=>x.order))+1:0,name:'Giorno '+(list.length+1),ex:[]};W[w.id]=w;sel=w.id;persist(w.id);render()}
+function pSheet(){const p=PR[cur],ps=progs();
+  openSheet(`<h2>Le tue schede</h2><div class="plist" id="plst">${ps.map(x=>`<button class="prow" data-pr="${esc(x.id)}" aria-pressed="${x.id===cur}"><span><b>${esc(x.name)}</b><small>${daysOf(x.id).length} giorni</small></span><i>✓</i></button>`).join('')}</div>
+  <div class="acts"><button class="pri" id="pnew">+ Nuova scheda</button></div>
+  <h2 style="font-size:20px;margin:22px 0 10px">Scheda attuale</h2>
+  <div class="f"><label for="prn">Nome</label><input id="prn" value="${esc(p.name)}" autocomplete="off" enterkeyhint="done"></div>
+  <div class="acts" style="display:grid;grid-template-columns:1fr 1fr"><button class="ghost" id="pdup">Duplica scheda</button><button class="del" id="pdel" ${ps.length<2?'disabled':''}>Elimina scheda</button><button class="ghost" id="px" style="grid-column:1/-1">Chiudi</button></div>
+  ${ps.length<2?'<p class="meta" style="margin:10px 2px 0">Serve almeno una scheda: per eliminarla creane prima un\'altra.</p>':''}`);
+  $('plst').onclick=ev=>{const b=ev.target.closest('[data-pr]');if(!b)return;cur=b.dataset.pr;sel=null;savePR();closeSheet();render()};
+  $('prn').onchange=()=>{p.name=$('prn').value.trim()||p.name;savePR();render()};
+  $('prn').onkeydown=ev=>{if(ev.key==='Enter')ev.target.blur()};
+  $('px').onclick=()=>{$('prn').blur();closeSheet()};
+  $('pnew').onclick=()=>{const n={id:uid(),name:'Scheda '+(ps.length+1),order:Math.max(...ps.map(x=>x.order))+1};PR[n.id]=n;cur=n.id;sel=null;savePR();lastDel=null;closeSheet();render();toast('Creata '+n.name)};
+  $('pdup').onclick=()=>{const n={id:uid(),name:p.name+' (copia)',order:Math.max(...ps.map(x=>x.order))+1};PR[n.id]=n;
+    daysOf(p.id).forEach(w=>{const c=JSON.parse(JSON.stringify(w));c.id=uid();c.prog=n.id;c.ex.forEach(x=>{x.id=uid();if(isC(x))x.ex.forEach(y=>y.id=uid())});W[c.id]=c});
+    cur=n.id;sel=null;savePR();saveLocal();lastDel=null;closeSheet();render();toast('Creata '+n.name)};
+  $('pdel').onclick=()=>{if(ps.length<2)return;const days=daysOf(p.id);lastDel={prog:p,days};days.forEach(w=>delete W[w.id]);delete PR[p.id];
+    cur=progs()[0].id;sel=null;savePR();saveLocal();closeSheet();render();toast(p.name+' eliminata')};
+}
+$('prog').onclick=()=>{if(ready)pSheet()};
+function newW(){const list=sorted();const w={id:uid(),order:list.length?Math.max(...list.map(x=>x.order))+1:0,name:'Giorno '+(list.length+1),prog:cur,ex:[]};W[w.id]=w;sel=w.id;persist(w.id);render()}
 $('addW').onclick=()=>{if(ready)newW()};
 $('chips').onclick=ev=>{const b=ev.target.closest('[data-w]');if(b){sel=b.dataset.w;try{localStorage.setItem(LS+'-sel',sel)}catch(e){}render()}};
 $('main').addEventListener('click',ev=>{const t=ev.target,g=s=>t.closest(s);
@@ -461,7 +493,7 @@ $('main').addEventListener('click',ev=>{const t=ev.target,g=s=>t.closest(s);
   else if(g('[data-c]'))cSheet(g('[data-c]').dataset.c);
   else if(g('[data-addc]'))presetSheet(g('[data-addc]').dataset.addc);
   else if(t.id==='addEx')presetSheet(null);else if(t.id==='wmore')wSheet();else if(t.id==='newW')newW();
-  else if(t.id==='sample'){fromSample().forEach(w=>{W[w.id]=w;persist(w.id)});sel=null;render()}});
+  else if(t.id==='sample'){fromSample().forEach(w=>{w.prog=cur;W[w.id]=w;persist(w.id)});sel=null;render()}});
 $('main').addEventListener('change',ev=>{if(ev.target.id==='wname'){W[sel].name=ev.target.value.trim()||'Senza nome';persist(sel);render()}});
 $('main').addEventListener('keydown',ev=>{if(ev.target.id==='wname'&&ev.key==='Enter')ev.target.blur()});
 
@@ -502,6 +534,10 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('veil').classLi
 
 /* ---- avvio ---- */
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&typeof s==='object')W=s;sel=localStorage.getItem(LS+'-sel')}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s&&s.PR&&typeof s.PR==='object'){PR=s.PR;cur=s.cur}}catch(e){}
+if(!Object.keys(PR).length){const p={id:uid(),name:'Scheda 1',order:0};PR[p.id]=p}
+if(!PR[cur])cur=progs()[0].id;
+Object.values(W).forEach(w=>{if(!PR[w.prog])w.prog=cur});savePR();saveLocal();
 ready=true;setStatus('Salvato su questo iPhone · ••• per il backup');render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
