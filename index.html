@@ -33,12 +33,13 @@ button:disabled{opacity:.35}
 header{padding:calc(env(safe-area-inset-top) + 18px) 0 0;position:sticky;top:0;z-index:5;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .top{display:flex;align-items:flex-end;gap:12px}
 .top h1{font-size:34px;flex:1}
-#status{font-size:13px;color:var(--mut);margin:2px 0 0}
+#status{font-size:13px;color:var(--mut)}
 .ptitle{display:flex;align-items:center;gap:6px;background:none;padding:0;min-height:0;text-align:left;max-width:100%}
 .ptitle h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptitle svg{width:24px;height:24px;color:var(--go);flex:none;margin-top:4px}
 .prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card2);padding:12px 14px;border-radius:16px;box-shadow:inset 0 0 0 2px transparent}
 .prow[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--go)}.prow span{flex:1}.prow b{display:block;font-size:17px}.prow small{color:var(--mut);font-size:14px}
 .prow i{font-style:normal;color:var(--go);font-weight:800;font-size:18px;visibility:hidden}.prow[aria-pressed=true] i{visibility:visible}
+.stline{display:flex;gap:8px;align-items:center;background:none;min-height:30px;padding:0;margin-top:2px;font-size:13px;color:var(--mut)}.stline .bkl{color:var(--go);font-weight:600}
 .ibtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--go)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 12px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -51,7 +52,7 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .wname:focus{outline:none;border-bottom-color:var(--go)}
 .ghost{background:var(--card2);padding:0 14px;font-weight:600;color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:22px}
-.stat{background:var(--card);border-radius:16px;padding:12px 14px}
+.stat{background:var(--card);border-radius:16px;padding:12px 14px}.sheet .stat{background:var(--card2)}
 .stat small{display:block;font-size:13px;color:var(--mut);font-weight:600}
 .stat b{font:800 28px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;white-space:nowrap}
 .stat:nth-child(1) b{color:var(--go)}.stat:nth-child(2) b{color:var(--move)}.stat:nth-child(3) b{color:var(--rest)}
@@ -159,7 +160,7 @@ main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 <linearGradient id="gRingR" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" stop-color="#5ff4ff"/><stop offset="1" stop-color="#1f8bff"/></linearGradient>
 </defs></svg>
 <header><div class="wrap">
-  <div class="top"><div style="flex:1"><button class="ptitle" id="prog" aria-label="Cambia scheda"><h1 id="progName">Allenamento</h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="status">Caricamento…</div></div>
+  <div class="top"><div style="flex:1"><button class="ptitle" id="prog" aria-label="Cambia scheda"><h1 id="progName">Allenamento</h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="stline" id="bk"><span id="status">Caricamento…</span><span class="bkl">Backup</span></button></div>
     <button class="ibtn" id="addW" aria-label="Nuovo giorno"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
   <div class="chips" id="chips" role="tablist"></div>
 </div></header>
@@ -357,7 +358,7 @@ function render(){
     <div class="list">${it.ex.map((e,j)=>row(e,(i+1)+String.fromCharCode(65+j),true)).join('')||'<p class="meta" style="margin:4px 6px">Circuito vuoto.</p>'}</div>
     <button class="addIn" data-addc="${esc(it.id)}">+ Aggiungi al circuito</button></section>`:row(it,i+1,false)).join('')||'<div class="empty">Nessun esercizio. Aggiungine uno qui sotto.</div>'}</div>
   <button class="addEx" id="addEx">+ Aggiungi esercizi o circuito</button>
-  <p class="note">Tocca un esercizio o un circuito per modificarlo. Per usarla come app: in Safari tocca Condividi → Aggiungi alla schermata Home. Fai ogni tanto un backup da •••.</p>`;
+  <p class="note">Tocca un esercizio o un circuito per modificarlo. Per usarla come app: in Safari tocca Condividi → Aggiungi alla schermata Home. Fai ogni tanto un backup dal link Backup in alto.</p>`;
 }
 
 /* ---- sheet ---- */
@@ -441,16 +442,7 @@ function presetSheet(cid){const w=W[sel],c=box(w,cid);let cat='Tutte',added=0;
 function wSheet(){const w=W[sel],list=sorted(),k=list.indexOf(w);
   openSheet(`<h2>${esc(w.name)}</h2><div class="acts" style="flex-direction:column;align-items:stretch">
   ${progs().length>1?`<div class="f"><label for="wmv">Sposta questo giorno nella scheda</label><select id="wmv"><option value="">Scegli…</option>${progs().filter(p=>p.id!==cur).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>`:''}<button class="ghost" id="wdup">Duplica giorno</button><button class="ghost" id="wl" ${k<=0?'disabled':''}>Sposta a sinistra</button><button class="ghost" id="wr" ${k>=list.length-1?'disabled':''}>Sposta a destra</button>
-  <button class="ghost" id="wexp">Esporta backup (tutte le schede)</button><label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer">Importa backup<input type="file" id="wimp" accept=".json,application/json" style="display:none"></label>
-  <button class="del" id="wdel">Elimina giorno</button><button class="ghost" id="wx">Chiudi</button></div><p class="meta" id="bmsg" style="margin:10px 2px 0"></p>`);
-  $('wexp').onclick=async()=>{const name='scheda-allenamento-'+new Date().toLocaleDateString('it-IT').replace(/\//g,'-')+'.json';
-    const blob=new Blob([JSON.stringify({app:'scheda-allenamento',v:2,programmi:PR,schede:W},null,1)],{type:'application/json'});
-    try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup schede'});$('bmsg').textContent='Backup condiviso.';return}}catch(e){if(e&&e.name==='AbortError')return}
-    const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('bmsg').textContent='Backup scaricato: '+name};
-  $('wimp').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result),s=d&&d.schede;
-      if(!s||typeof s!=='object')throw 0;const pp=d.programmi&&typeof d.programmi==='object'?d.programmi:{};Object.values(pp).forEach(p=>{if(p&&p.id&&typeof p.name==='string')PR[p.id]={id:p.id,name:p.name,order:+p.order||0}});
-      let n=0;Object.values(s).forEach(x=>{if(x&&x.id&&Array.isArray(x.ex)){if(!PR[x.prog])x.prog=cur;W[x.id]=x;n++}});savePR();saveLocal();lastDel=null;closeSheet();render();toast(n+' giorni importati')}
-    catch(e){$('bmsg').textContent='File non valido: scegli un backup esportato da questa app.'}};r.readAsText(f)};
+  <button class="del" id="wdel">Elimina giorno</button><button class="ghost" id="wx">Chiudi</button></div>`);
   $('wx').onclick=closeSheet;
   $('wdup').onclick=()=>{const c=JSON.parse(JSON.stringify(w));c.id=uid();c.name=w.name+' (copia)';c.order=Math.max(...list.map(x=>x.order))+1;c.ex.forEach(x=>{x.id=uid();if(isC(x))x.ex.forEach(y=>y.id=uid())});W[c.id]=c;sel=c.id;persist(c.id);closeSheet();render()};
   const sw=d=>{const o=list[k+d];[w.order,o.order]=[o.order,w.order];persist(w.id);persist(o.id);closeSheet();render()};
@@ -466,17 +458,36 @@ $('undo').onclick=()=>{const d=lastDel;if(!d)return;
   lastDel=null;$('toast').classList.remove('on');render()};
 $('veil').onclick=ev=>{if(ev.target.id==='veil')closeSheet()};
 
+function bkDone(){try{localStorage.setItem(LS+'-bk',new Date().toISOString())}catch(e){}}
+function bSheet(){let last=null;try{last=localStorage.getItem(LS+'-bk')}catch(e){}
+  const nP=progs().length,nG=Object.keys(W).length;
+  openSheet(`<h2>Backup</h2><p class="meta" style="margin:-4px 2px 14px">I dati sono salvati solo su questo iPhone. Se elimini l'app o i dati di Safari si perdono: esporta ogni tanto un backup e conservalo in File o iCloud Drive.</p>
+  <div class="stats" style="margin-bottom:14px"><div class="stat"><small>Schede</small><b>${nP}</b></div><div class="stat"><small>Giorni</small><b>${nG}</b></div><div class="stat"><small>Ultimo</small><b style="font-size:17px">${last?esc(new Date(last).toLocaleDateString('it-IT',{day:'numeric',month:'short'})):'mai'}</b></div></div>
+  <div class="acts" style="flex-direction:column;align-items:stretch"><button class="pri" id="wexp">Esporta backup</button>
+  <label class="ghost" style="display:grid;place-items:center;min-height:44px;border-radius:14px;cursor:pointer;font-weight:600">Importa backup<input type="file" id="wimp" accept=".json,application/json" style="display:none"></label>
+  <button class="ghost" id="bx">Chiudi</button></div><p class="meta" id="bmsg" style="margin:10px 2px 0"></p>`);
+  $('wexp').onclick=async()=>{const name='scheda-allenamento-'+new Date().toLocaleDateString('it-IT').replace(/\//g,'-')+'.json';
+    const blob=new Blob([JSON.stringify({app:'scheda-allenamento',v:2,programmi:PR,schede:W},null,1)],{type:'application/json'});
+    try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup schede'});bkDone();$('bmsg').textContent='Backup condiviso.';return}}catch(e){if(e&&e.name==='AbortError')return}
+    const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);bkDone();$('bmsg').textContent='Backup scaricato: '+name};
+  $('wimp').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result),s=d&&d.schede;
+      if(!s||typeof s!=='object')throw 0;const pp=d.programmi&&typeof d.programmi==='object'?d.programmi:{};Object.values(pp).forEach(p=>{if(p&&p.id&&typeof p.name==='string')PR[p.id]={id:p.id,name:p.name,order:+p.order||0}});
+      let n=0;Object.values(s).forEach(x=>{if(x&&x.id&&Array.isArray(x.ex)){if(!PR[x.prog])x.prog=cur;W[x.id]=x;n++}});savePR();saveLocal();lastDel=null;closeSheet();render();toast(n+' giorni importati')}
+    catch(e){$('bmsg').textContent='File non valido: scegli un backup esportato da questa app.'}};r.readAsText(f)};
+  $('bx').onclick=closeSheet;
+}
 function pSheet(){const p=PR[cur],ps=progs();
   openSheet(`<h2>Le tue schede</h2><div class="plist" id="plst">${ps.map(x=>`<button class="prow" data-pr="${esc(x.id)}" aria-pressed="${x.id===cur}"><span><b>${esc(x.name)}</b><small>${daysOf(x.id).length} giorni</small></span><i>✓</i></button>`).join('')}</div>
   <div class="acts"><button class="pri" id="pnew">+ Nuova scheda</button></div>
   <h2 style="font-size:20px;margin:22px 0 10px">Scheda attuale</h2>
   <div class="f"><label for="prn">Nome</label><input id="prn" value="${esc(p.name)}" autocomplete="off" enterkeyhint="done"></div>
-  <div class="acts" style="display:grid;grid-template-columns:1fr 1fr"><button class="ghost" id="pdup">Duplica scheda</button><button class="del" id="pdel" ${ps.length<2?'disabled':''}>Elimina scheda</button><button class="ghost" id="px" style="grid-column:1/-1">Chiudi</button></div>
+  <div class="acts" style="display:grid;grid-template-columns:1fr 1fr"><button class="ghost" id="pdup">Duplica scheda</button><button class="del" id="pdel" ${ps.length<2?'disabled':''}>Elimina scheda</button><button class="ghost" id="pbk" style="grid-column:1/-1">Backup di tutte le schede</button><button class="ghost" id="px" style="grid-column:1/-1">Chiudi</button></div>
   ${ps.length<2?'<p class="meta" style="margin:10px 2px 0">Serve almeno una scheda: per eliminarla creane prima un\'altra.</p>':''}`);
   $('plst').onclick=ev=>{const b=ev.target.closest('[data-pr]');if(!b)return;cur=b.dataset.pr;sel=null;savePR();closeSheet();render()};
   $('prn').onchange=()=>{p.name=$('prn').value.trim()||p.name;savePR();render()};
   $('prn').onkeydown=ev=>{if(ev.key==='Enter')ev.target.blur()};
   $('px').onclick=()=>{$('prn').blur();closeSheet()};
+  $('pbk').onclick=bSheet;
   $('pnew').onclick=()=>{const n={id:uid(),name:'Scheda '+(ps.length+1),order:Math.max(...ps.map(x=>x.order))+1};PR[n.id]=n;cur=n.id;sel=null;savePR();lastDel=null;closeSheet();render();toast('Creata '+n.name)};
   $('pdup').onclick=()=>{const n={id:uid(),name:p.name+' (copia)',order:Math.max(...ps.map(x=>x.order))+1};PR[n.id]=n;
     daysOf(p.id).forEach(w=>{const c=JSON.parse(JSON.stringify(w));c.id=uid();c.prog=n.id;c.ex.forEach(x=>{x.id=uid();if(isC(x))x.ex.forEach(y=>y.id=uid())});W[c.id]=c});
@@ -485,6 +496,7 @@ function pSheet(){const p=PR[cur],ps=progs();
     cur=progs()[0].id;sel=null;savePR();saveLocal();closeSheet();render();toast(p.name+' eliminata')};
 }
 $('prog').onclick=()=>{if(ready)pSheet()};
+$('bk').onclick=()=>{if(ready)bSheet()};
 function newW(){const list=sorted();const w={id:uid(),order:list.length?Math.max(...list.map(x=>x.order))+1:0,name:'Giorno '+(list.length+1),prog:cur,ex:[]};W[w.id]=w;sel=w.id;persist(w.id);render()}
 $('addW').onclick=()=>{if(ready)newW()};
 $('chips').onclick=ev=>{const b=ev.target.closest('[data-w]');if(b){sel=b.dataset.w;try{localStorage.setItem(LS+'-sel',sel)}catch(e){}render()}};
@@ -538,7 +550,7 @@ try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s&&s.PR&&typeof s.PR
 if(!Object.keys(PR).length){const p={id:uid(),name:'Scheda 1',order:0};PR[p.id]=p}
 if(!PR[cur])cur=progs()[0].id;
 Object.values(W).forEach(w=>{if(!PR[w.prog])w.prog=cur});savePR();saveLocal();
-ready=true;setStatus('Salvato su questo iPhone · ••• per il backup');render();
+ready=true;setStatus('Dati salvati solo su questo iPhone ·');render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }

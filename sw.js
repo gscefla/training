@@ -1,5 +1,5 @@
 // Cache dell'app per funzionare offline. Cambia VERSIONE quando aggiorni i file.
-const VERSIONE = 'allenamento-v3';
+const VERSIONE = 'allenamento-v4';
 const FILE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILE)).then(() => self.skipWaiting()));
