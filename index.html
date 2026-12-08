@@ -127,7 +127,7 @@ header{padding:calc(env(safe-area-inset-top) + 18px) 0 0;position:sticky;top:0;z
 .toast.on{display:flex}.toast button{background:none;color:var(--go);font-weight:700;padding:0 14px;flex:none}#toastT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .play{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:#000;padding:calc(env(safe-area-inset-top) + 10px) 20px calc(22px + env(safe-area-inset-bottom));--c1:var(--go);--c2:var(--go2)}
-.play.on{display:flex}.play.rest{--c1:var(--rest);--c2:var(--rest2)}
+.play.on{display:flex}.play.rest{--c1:var(--rest);--c2:var(--rest2)}.play.prep{--c1:var(--yel);--c2:#ff9f0a}
 .ptop{display:flex;justify-content:space-between;align-items:center}
 .ptop button{background:none;color:var(--move);font-weight:600;padding:0 4px}
 #pstep{color:var(--mut);font-weight:600;font-variant-numeric:tabular-nums}
@@ -141,7 +141,7 @@ header{padding:calc(env(safe-area-inset-top) + 18px) 0 0;position:sticky;top:0;z
 .ring{position:relative;width:min(50vw,200px);aspect-ratio:1;margin:12px 0 6px}
 .ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .ring .trk{stroke:var(--c1);opacity:.18}
-#parc{stroke:url(#gRing)}.rest #parc{stroke:url(#gRingR)}
+#parc{stroke:url(#gRing)}.rest #parc{stroke:url(#gRingR)}.prep #parc{stroke:var(--yel)}
 .ring .big{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(46px,13vw,68px);font-variant-numeric:tabular-nums}
 .pnext{font-size:15px;color:var(--mut);min-height:22px}
 .pctl{display:grid;grid-template-columns:64px 1fr 64px;gap:16px;align-items:center;max-width:420px;width:100%;margin:0 auto}
@@ -291,7 +291,7 @@ requestAnimationFrame(animLoop);
 const $=s=>document.getElementById(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-const APP={nome:'Personal Trainer',versione:'1.8',data:'8 dicembre 2026'};
+const APP={nome:'Personal Trainer',versione:'1.9',data:'8 dicembre 2026'};
 const LS='scheda-allenamento-v1',PK=LS+'-prog';
 let PR={},cur=null;
 const progs=()=>Object.values(PR).sort((a,b)=>a.order-b.order);
@@ -333,7 +333,9 @@ function buildSteps(w){const s=[],items=w.ex.filter(it=>!isC(it)||it.ex.length);
       const last=r===it.rounds;if(!(last&&lastItem)&&it.rest>0)s.push({kind:'rest',lab:last?'Recupero':'Recupero tra giri',dur:it.rest})}}
     else for(let k=1;k<=it.sets;k++){s.push({kind:'work',e:it,lab:`Serie ${k} di ${it.sets}`,dur:it.type==='time'?it.secs:null});
       if(!(k===it.sets&&lastItem)&&it.rest>0)s.push({kind:'rest',lab:'Recupero',dur:it.rest})}});
-  return s}
+  const o=[];s.forEach((x,i)=>{const pv=s[i-1];if(x.kind==='work'&&(!pv||(x.dur&&!(pv.kind==='rest'&&pv.dur>=PREP))))o.push({kind:'prep',lab:'Preparati',dur:PREP,e:x.e});o.push(x)});
+  return o}
+const PREP=5;
 const est=w=>buildSteps(w).reduce((t,s)=>t+(s.dur??s.e.reps*3),0);
 
 /* ---- salvataggio ---- */
@@ -520,15 +522,15 @@ function beep(f=880,d=.12){try{ac=ac||new (window.AudioContext||window.webkitAud
 function start(){const w=W[sel];if(!w)return;const steps=buildSteps(w);if(!steps.length)return;beep(660,.05);P={steps,i:0,paused:false};$('play').classList.add('on');wake(true);enter(0)}
 function enter(i){if(i>=P.steps.length)return finish();P.i=Math.max(0,i);const s=P.steps[P.i];P.left=s.dur;P.end=s.dur?Date.now()+s.dur*1000:null;P.paused=false;P.lastBeep=null;draw();if(s.dur)tick()}
 function nextWork(i){for(let j=i+1;j<P.steps.length;j++)if(P.steps[j].kind==='work')return P.steps[j];return null}
-function draw(){const s=P.steps[P.i],work=s.kind==='work';
-  $('play').classList.toggle('rest',!work);
+function draw(){const s=P.steps[P.i],work=s.kind==='work',prep=s.kind==='prep';
+  $('play').classList.toggle('rest',!work&&!prep);$('play').classList.toggle('prep',prep);
   const nw=P.steps.filter(x=>x.kind==='work').length,dw=P.steps.slice(0,P.i).filter(x=>x.kind==='work').length;
   $('pstep').textContent=`${dw+(work?1:0)} / ${nw}`;$('pbar').style.width=(dw/nw*100)+'%';
   const nx=nextWork(P.i);
   $('plabel').textContent=work?s.lab+(s.e.note?' · '+s.e.note:''):s.lab;
   $('pname').textContent=work?s.e.name:(nx?nx.e.name:'');
-  {const fe=work?s.e:nx?.e,k=animKey(fe);$('panim').innerHTML=k?fig(k):'';$('panim').classList.toggle('dim',!work)}
-  $('pnext').textContent=work?(nx?`Poi: ${nx.e.name}`:'Ultimo sforzo!'):(nx?`Prossimo: ${nx.lab} · ${one(nx.e)}`:'');
+  {const fe=work?s.e:nx?.e,k=animKey(fe);$('panim').innerHTML=k?fig(k):'';$('panim').classList.toggle('dim',!work&&!prep)}
+  $('pnext').textContent=work?(nx?`Poi: ${nx.e.name}`:'Ultimo sforzo!'):(nx?`${prep?'Si parte con':'Prossimo'}: ${nx.lab} · ${one(nx.e)}`:'');
   if(s.dur){$('pmain').textContent=P.paused?'Riprendi':'Pausa';upd()}
   else{$('pbig').textContent=s.e.reps;$('parc').style.strokeDashoffset=0;$('pmain').textContent='Fatto ✓'}
   $('pmain').classList.toggle('done',!s.dur)
@@ -537,8 +539,8 @@ function upd(){const s=P.steps[P.i];const left=P.paused?P.left:(P.end-Date.now()
 function tick(){cancelAnimationFrame(P.raf);const loop=()=>{if(!P||P.paused)return;const s=P.steps[P.i];if(!s.dur)return;const left=upd(),c=Math.ceil(left);
   if(c<=3&&c>0&&P.lastBeep!==c){P.lastBeep=c;beep(660)}
   if(left<=0){beep(990,.35);if(navigator.vibrate)navigator.vibrate(200);enter(P.i+1);return}P.raf=requestAnimationFrame(loop)};P.raf=requestAnimationFrame(loop)}
-function finish(){cancelAnimationFrame(P.raf);beep(990,.5);$('play').classList.remove('rest');$('pstep').textContent='Fine';$('pbar').style.width='100%';$('plabel').textContent='Allenamento completato';$('pname').textContent='Ottimo lavoro!';$('pbig').textContent='✓';$('panim').innerHTML='';$('parc').style.strokeDashoffset=0;$('pnext').textContent='';$('pmain').textContent='Chiudi';$('pmain').classList.add('done');P.done=true}
-function stop(){if(P)cancelAnimationFrame(P.raf);P=null;wake(false);$('play').classList.remove('on','rest');$('pmain').classList.remove('done')}
+function finish(){cancelAnimationFrame(P.raf);beep(990,.5);$('play').classList.remove('rest','prep');$('pstep').textContent='Fine';$('pbar').style.width='100%';$('plabel').textContent='Allenamento completato';$('pname').textContent='Ottimo lavoro!';$('pbig').textContent='✓';$('panim').innerHTML='';$('parc').style.strokeDashoffset=0;$('pnext').textContent='';$('pmain').textContent='Chiudi';$('pmain').classList.add('done');P.done=true}
+function stop(){if(P)cancelAnimationFrame(P.raf);P=null;wake(false);$('play').classList.remove('on','rest','prep');$('pmain').classList.remove('done')}
 $('go').onclick=start;$('pstop').onclick=stop;
 $('pmain').onclick=()=>{if(!P)return;if(P.done)return stop();const s=P.steps[P.i];beep(660,.05);
   if(!s.dur)return enter(P.i+1);
